@@ -1,63 +1,71 @@
 from numpy import random
-from random import randint
 from time import time
 
-def generateLizenz(seed:int):
 
-    start = time()
+def generate_license(seed: int):
+    """Generate a license consisting of 4 body chunks and a checksum chunk.
 
-    VALID_HEX_CHARS = ["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"]
+    Each chunk is `CHUNK_LENGTH` hex characters. The checksum is derived from
+    the hex sum of the body chunks.
+    """
+    VALID_HEX_CHARS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"]
 
     chunks = []
-    CHUNK_LENGHT = 5
+    CHUNK_LENGTH = 5
     CHUNK_COUNT = 5
 
-    # print(f"possible variants: {len(VALID_HEX_CHARS) ** (CHUNK_LENGHT * (CHUNK_COUNT-1))}")
-
     random.seed(seed)
-    for chunkIndex in range(CHUNK_COUNT-1):
+    for _ in range(CHUNK_COUNT - 1):
         chunk = ""
-        chunks.append([])
-        for _ in range(CHUNK_LENGHT):
+        for _ in range(CHUNK_LENGTH):
             chunk += random.choice(VALID_HEX_CHARS)
-        chunks[chunkIndex] = chunk
+        chunks.append(chunk)
 
-    sum = 0
+    total = 0
     for chunk in chunks:
-        sum += int(chunk,16)
+        total += int(chunk, 16)
 
-    sumHex = format(sum,'X')
-    checkSum = sumHex[1:CHUNK_LENGHT+1]
+    sumHex = format(total, "X").upper()
+    checkSum = sumHex[1:CHUNK_LENGTH + 1]
 
     chunks.append(checkSum)
     return chunks
 
-def dispLizenz(lizenz):
+
+def disp_license(lizenz):
     print("-".join(lizenz))
 
 
 def split_groups(s: str):
     """
-    Docstring für split_groups
-    
-    :param s: [["xxxxx"],["xxxxx"],["xxxxx"],["xxxxx"],["xxxxx"]]
+    Split a dashed license string into groups.
+
+    :param s: license string like "xxxxx-xxxxx-xxxxx-xxxxx-xxxxx"
     :type s: str
-    :return: Beschreibung
+    :return: list of single-element group lists, e.g. [["abcde"], ["12345"]]
     :rtype: list[list[str]]
     """
-    return [[part] for part in s.split('-') if part != ""]
+    return [[part] for part in s.split("-") if part != ""]
 
-def verifyLizenz(lizenz:str) -> bool:
-    """
-    :param lizenz: xxxxx-xxxxx-xxxxx-xxxxx-xxxxx
-    :type lizenz: list[str]
-    :return: True -> Lizenz valid; False -> Lizenz invalid
-    :rtype: bool
-    """
 
+def verify_license(lizenz: str) -> bool:
+    """
+    Verify a license string or list of groups.
+
+    Accepts either a dashed string or a list (of strings or single-element lists).
+    """
     # normalize input (string -> groups) and validate per-character
-    lizenz_groups = split_groups(lizenz)
-    VALID_HEX_CHARS = ["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"]
+    if isinstance(lizenz, str):
+        lizenz_groups = split_groups(lizenz)
+    elif isinstance(lizenz, list):
+        if all(isinstance(g, list) for g in lizenz):
+            lizenz_groups = lizenz
+        else:
+            lizenz_groups = [[g] for g in lizenz]
+    else:
+        return False
+
+    VALID_HEX_CHARS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F"]
     total = 0
 
     # basic format validation
@@ -82,20 +90,13 @@ def verifyLizenz(lizenz:str) -> bool:
     for chunk in body:
         total += int(chunk[0], 16)
 
-    sumHex = format(total, 'X').upper()
+    sumHex = format(total, "X").upper()
     if len(sumHex) < chunk_len + 1:
         sumHex = sumHex.zfill(chunk_len + 1)
 
     expected = sumHex[1:1 + chunk_len]
-    if expected == checkSum:
-        return True
+    return expected == checkSum
 
-    return False
-    
+
 if __name__ == "__main__":
-    """for i in range(1):
-        lizenz_list = generateLizenz(i)
-        print(lizenz_list)
-        dispLizenz(lizenz_list)"""
-    dispLizenz(generateLizenz(randint(100,999)))
-    
+    disp_license(generate_license(187))
